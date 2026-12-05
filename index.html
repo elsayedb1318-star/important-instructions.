@@ -284,6 +284,7 @@ body>main{flex:1 1 auto!important;min-height:0!important;height:auto!important;m
         <div class="chat-header">
                     <div class="chat-title">
             <div class="chat-title-row">
+              <button type="button" id="backToMessagesBtn" class="back-to-messages" aria-label="رجوع إلى الرسائل" title="رجوع إلى الرسائل">←</button>
               <div class="message-actions-wrap">
                 <button id="messageMenuBtn" class="message-menu-btn" type="button" aria-label="خيارات الرسالة" aria-expanded="false" title="خيارات الرسالة">⋮</button>
                 <div id="messageActionsMenu" class="message-actions-menu hidden" role="menu">
@@ -307,6 +308,8 @@ body>main{flex:1 1 auto!important;min-height:0!important;height:auto!important;m
       </div>
     </section>
   </main>
+
+  <nav id="groupDock" class="group-dock" aria-label="الجروبات"></nav>
 
   <dialog id="messageDialog">
     <form id="messageForm" method="dialog">
@@ -363,6 +366,30 @@ body>main{flex:1 1 auto!important;min-height:0!important;height:auto!important;m
   </script>
   <script src="firebase-config.js"></script>
   <script src="app.js"></script>
+
+<style id="telegram-group-navigation-v1">
+  .group-dock{display:none}
+  .back-to-messages{display:none;flex:0 0 38px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(7,134,117,.10);color:#078675;font-size:26px;line-height:1;cursor:pointer;align-items:center;justify-content:center}
+  @media(max-width:700px){
+    body{padding-bottom:0!important}
+    body>main.app-shell{padding-bottom:76px!important;box-sizing:border-box!important}
+    .group-dock{position:fixed;z-index:3000;left:0;right:0;bottom:0;display:flex;align-items:stretch;gap:4px;min-height:66px;padding:7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;background:var(--panel,#fff);border-top:1px solid rgba(120,130,125,.22);box-shadow:0 -3px 14px rgba(0,0,0,.08);overflow-x:auto;overscroll-behavior-x:contain}
+    .group-dock-item{flex:1 0 68px;min-width:62px;max-width:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0!important;border-radius:12px;padding:4px 3px;background:transparent!important;color:var(--text-color,var(--text,#344))!important;font:inherit;cursor:pointer}
+    .group-dock-item .dock-icon{font-size:21px;line-height:1.2}
+    .group-dock-item .dock-label{display:block;max-width:100%;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .group-dock-item.active{background:rgba(7,134,117,.12)!important;color:#078675!important}
+    body:not(.message-open) .chat-panel{display:none!important}
+    body:not(.message-open) .sidebar{display:flex!important;width:100%!important;max-width:none!important;flex:1 1 100%!important;min-width:0!important}
+    body.message-open .sidebar{display:none!important}
+    body.message-open .chat-panel{display:flex!important;width:100%!important;max-width:none!important;flex:1 1 100%!important;min-width:0!important}
+    body.message-open .back-to-messages{display:inline-flex!important}
+    body.message-open .group-dock{display:none!important}
+    body:not(.message-open) .sidebar-heading .group-wrap{display:none!important}
+    body:not(.message-open) #groupMenu{display:none!important}
+    body:not(.message-open) .sidebar-heading{min-height:48px}
+  }
+</style>
+
 </body>
 </html>
 <style id="full-message-title-v1">
