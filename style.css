@@ -132,3 +132,370 @@
 .drive-file-card a{align-self:flex-start;background:#075e54;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none}
 .conversation[draggable=true]{cursor:grab}
 .conversation[draggable=true]:active{cursor:grabbing}
+
+
+/* Recovered styles that had been appended after the document closing tag. */
+
+/* Show the complete main-message title instead of clipping it. */
+body .chat-view .chat-header .chat-title-row{flex-wrap:wrap!important;align-items:center!important;}
+body .chat-view .chat-header #viewTitle{flex:1 1 180px!important;width:auto!important;max-width:100%!important;min-width:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.3!important;}
+body .chat-view .chat-header .message-actions-wrap,
+body .chat-view .chat-header .header-share-btn{flex:0 0 auto!important;}
+
+
+
+/* Sidebar: allow every message title to wrap onto as many lines as needed. */
+body .conversation,
+body .conversation-item {
+  height: auto !important;
+  min-height: 88px !important;
+  align-items: flex-start !important;
+}
+body .conversation-info {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+body .conversation-info h3 {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  line-height: 1.35 !important;
+}
+
+
+
+/* Robust mobile message view: use the whole app viewport, not the old sidebar grid track. */
+@media (max-width:700px) {
+  html, body { width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
+  body > main.app-shell {
+    display:block !important;
+    position:relative !important;
+    width:100vw !important;
+    max-width:100vw !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding-left:0 !important;
+    padding-right:0 !important;
+    overflow:hidden !important;
+    box-sizing:border-box !important;
+  }
+  body.message-open > main.app-shell > aside.sidebar { display:none !important; }
+  body.message-open > main.app-shell > section.chat-panel {
+    display:flex !important;
+    position:absolute !important;
+    inset:0 !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    height:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    flex:0 0 100% !important;
+    box-sizing:border-box !important;
+    overflow:hidden !important;
+  }
+  body.message-open > main.app-shell > section.chat-panel > #chatView {
+    display:flex !important;
+    flex-direction:column !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    height:100% !important;
+    min-height:0 !important;
+    margin:0 !important;
+    box-sizing:border-box !important;
+  }
+  body.message-open #chatView .chat-header,
+  body.message-open #chatView .message-area {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    box-sizing:border-box !important;
+  }
+  body.message-open #chatView .message-area {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    overflow-y:auto !important;
+    padding:12px !important;
+  }
+  body.message-open #chatView #messageBubble {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    margin:0 auto !important;
+    box-sizing:border-box !important;
+  }
+}
+
+
+
+/* Final mobile layout override: remove the hidden sidebar column entirely. */
+@media (max-width: 700px) {
+  html, body { width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
+  body.message-open > main.app-shell {
+    display:grid !important;
+    grid-template-columns:minmax(0, 1fr) !important;
+    grid-template-rows:minmax(0, 1fr) !important;
+    grid-auto-columns:minmax(0, 1fr) !important;
+    width:100vw !important;
+    max-width:100vw !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding:0 0 76px 0 !important;
+    column-gap:0 !important;
+    row-gap:0 !important;
+    justify-items:stretch !important;
+    align-items:stretch !important;
+    overflow-x:hidden !important;
+    box-sizing:border-box !important;
+  }
+  body.message-open > main.app-shell > aside.sidebar {
+    display:none !important;
+    width:0 !important;
+    min-width:0 !important;
+    max-width:0 !important;
+    flex:none !important;
+  }
+  body.message-open > main.app-shell > section.chat-panel {
+    display:flex !important;
+    grid-column:1 / -1 !important;
+    grid-row:1 !important;
+    position:relative !important;
+    inset:auto !important;
+    transform:none !important;
+    justify-self:stretch !important;
+    align-self:stretch !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:0 !important;
+    flex:1 1 100% !important;
+    overflow-x:hidden !important;
+    box-sizing:border-box !important;
+  }
+  body.message-open > main.app-shell > section.chat-panel > #chatView,
+  body.message-open > main.app-shell > section.chat-panel > #chatView > .chat-header,
+  body.message-open > main.app-shell > section.chat-panel > #chatView > .message-area {
+    display:flex !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    box-sizing:border-box !important;
+  }
+  body.message-open > main.app-shell > section.chat-panel > #chatView {
+    flex:1 1 auto !important;
+    flex-direction:column !important;
+    min-height:0 !important;
+    margin:0 !important;
+  }
+  body.message-open > main.app-shell > section.chat-panel > #chatView > .message-area {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    overflow-y:auto !important;
+    padding:12px !important;
+  }
+  body.message-open #messageBubble {
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    margin:0 !important;
+    box-sizing:border-box !important;
+  }
+}
+
+
+
+/* Force a true single-column mobile layout. The previous grid/flex overrides
+   left the sidebar constrained by legacy desktop sizing rules. */
+@media (max-width:700px) {
+  html, body { width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
+  body > main.app-shell {
+    display:block !important;
+    position:relative !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    height:100% !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:0 0 76px 0 !important;
+    overflow:hidden !important;
+    box-sizing:border-box !important;
+  }
+  body > main.app-shell > aside.sidebar,
+  body > main.app-shell > section.chat-panel {
+    position:absolute !important;
+    top:0 !important;
+    right:0 !important;
+    bottom:76px !important;
+    left:0 !important;
+    inset-inline:0 !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 !important;
+    transform:none !important;
+    box-sizing:border-box !important;
+    overflow-x:hidden !important;
+  }
+  body:not(.message-open) > main.app-shell > aside.sidebar {
+    display:flex !important;
+    flex-direction:column !important;
+    flex:initial !important;
+    visibility:visible !important;
+  }
+  body:not(.message-open) > main.app-shell > section.chat-panel {
+    display:none !important;
+  }
+  body.message-open > main.app-shell > aside.sidebar {
+    display:none !important;
+    visibility:hidden !important;
+    width:0 !important;
+    max-width:0 !important;
+  }
+  body.message-open > main.app-shell > section.chat-panel {
+    display:flex !important;
+    flex-direction:column !important;
+    flex:initial !important;
+    visibility:visible !important;
+  }
+  body.message-open #chatView,
+  body.message-open #chatView > .chat-header,
+  body.message-open #chatView > .message-area,
+  body.message-open #messageBubble {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    box-sizing:border-box !important;
+  }
+  body.message-open #chatView { display:flex !important; flex:1 1 auto !important; flex-direction:column !important; min-height:0 !important; }
+  body.message-open #chatView > .message-area { flex:1 1 auto !important; min-height:0 !important; overflow-y:auto !important; }
+  body:not(.message-open) #conversationList { width:100% !important; max-width:none !important; min-width:0 !important; flex:1 1 auto !important; }
+}
+
+
+
+/* V16: authoritative full-width phone layout. Keep this at the very end. */
+@media (max-width: 1200px), (pointer: coarse) {
+  html, body {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+  body > main.app-shell {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: calc(100dvh - 66px) !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 0 76px 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  body > main.app-shell > aside.sidebar,
+  body > main.app-shell > section.chat-panel {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 76px !important;
+    left: 0 !important;
+    inset-inline: 0 !important;
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+  body:not(.message-open) > main.app-shell > aside.sidebar {
+    display: flex !important;
+    visibility: visible !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    right: 0 !important;
+    left: 0 !important;
+  }
+  body:not(.message-open) > main.app-shell > section.chat-panel {
+    display: none !important;
+  }
+  body.message-open > main.app-shell > aside.sidebar {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+  }
+  body.message-open > main.app-shell > section.chat-panel {
+    display: flex !important;
+    visibility: visible !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    right: 0 !important;
+    left: 0 !important;
+  }
+  body.message-open #chatView {
+    display: flex !important;
+    position: absolute !important;
+    inset: 0 !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+  body.message-open #chatView > .chat-header,
+  body.message-open #chatView > .message-area,
+  body.message-open #messageBubble {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  body.message-open #chatView > .message-area {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding: 12px !important;
+  }
+  body.message-open #messageBubble {
+    display: block !important;
+    margin: 0 !important;
+  }
+  body:not(.message-open) #conversationList {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+  body.message-open .group-dock { display: none !important; }
+  body:not(.message-open) .group-dock { display: flex !important; }
+}
