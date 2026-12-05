@@ -371,6 +371,33 @@ body>main{flex:1 1 auto!important;min-height:0!important;height:auto!important;m
   .group-dock{display:none}
   .back-to-messages{display:none;flex:0 0 38px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(7,134,117,.10);color:#078675;font-size:26px;line-height:1;cursor:pointer;align-items:center;justify-content:center}
   @media(max-width:700px){
+    /* On phones, collapse the desktop two-column grid to a single full-width screen.
+       Otherwise hiding the sidebar leaves its grid track empty and squeezes the chat. */
+    body>main.app-shell{
+      display:block!important;
+      width:100%!important;
+      max-width:100%!important;
+      min-width:0!important;
+      grid-template-columns:minmax(0,1fr)!important;
+      grid-template-rows:minmax(0,1fr)!important;
+      column-gap:0!important;
+      row-gap:0!important;
+      padding:0 0 76px!important;
+      box-sizing:border-box!important;
+    }
+    body>main.app-shell>.sidebar,
+    body>main.app-shell>.chat-panel{
+      width:100%!important;
+      max-width:100%!important;
+      min-width:0!important;
+      margin:0!important;
+      box-sizing:border-box!important;
+    }
+    body>main.app-shell>.chat-panel{min-height:0!important}
+    body.message-open>main.app-shell>.chat-panel{display:flex!important}
+    body.message-open .chat-view,
+    body.message-open .message-area,
+    body.message-open .message-bubble{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
     body{padding-bottom:0!important}
     body>main.app-shell{padding-bottom:76px!important;box-sizing:border-box!important}
     .group-dock{position:fixed;z-index:3000;left:0;right:0;bottom:0;display:flex;align-items:stretch;gap:4px;min-height:66px;padding:7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;background:var(--panel,#fff);border-top:1px solid rgba(120,130,125,.22);box-shadow:0 -3px 14px rgba(0,0,0,.08);overflow-x:auto;overscroll-behavior-x:contain}
