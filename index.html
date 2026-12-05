@@ -365,3 +365,36 @@ body>main{flex:1 1 auto!important;min-height:0!important;height:auto!important;m
   <script src="app.js"></script>
 </body>
 </html>
+<style id="full-message-title-v1">
+/* Show the complete main-message title instead of clipping it. */
+body .chat-view .chat-header .chat-title-row{flex-wrap:wrap!important;align-items:center!important;}
+body .chat-view .chat-header #viewTitle{flex:1 1 180px!important;width:auto!important;max-width:100%!important;min-width:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.3!important;}
+body .chat-view .chat-header .message-actions-wrap,
+body .chat-view .chat-header .header-share-btn{flex:0 0 auto!important;}
+</style>
+
+<style id="sidebar-full-message-titles-v1">
+/* Sidebar: allow every message title to wrap onto as many lines as needed. */
+body .conversation,
+body .conversation-item {
+  height: auto !important;
+  min-height: 88px !important;
+  align-items: flex-start !important;
+}
+body .conversation-info {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+body .conversation-info h3 {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  line-height: 1.35 !important;
+}
+</style>
