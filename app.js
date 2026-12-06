@@ -47,7 +47,7 @@
       welcomeBox.querySelectorAll("[data-welcome-gid]").forEach(b => b.addEventListener("click", () => setGroup(b.dataset.welcomeGid)));
     }
   }
-  const TAB_ICONS=[[/maint|صيان/i,"🔧"],[/safe|سلام|أمان|امان/i,"🦺"],[/instruct|تعليم/i,"📋"],[/report|تقرير/i,"📊"],[/train|تدريب|دورة/i,"🎓"],[/urgent|عاجل|طارئ|emerg/i,"🚨"],[/quality|جود/i,"✅"],[/hr|موظف|عامل|staff/i,"👥"],[/time|schedule|جدول|مواعيد/i,"🗓️"],[/tool|عدة|معد|equip/i,"🛠️"],[/video|فيديو/i,"🎬"],[/file|ملف|doc|مستند/i,"📄"],[/money|مال|حساب|finance|فلوس/i,"💰"],[/news|اخبار|أخبار|إعلان|اعلان/i,"📣"],[/clean|نظاف/i,"🧹"],[/secur|أمن|امن|حماي/i,"🛡️"]];
+  const TAB_ICONS=[[/^\s*technical\s*points?\s*$/i,"💡"],[/abnormal\s*malfunction/i,"❌"],[/^\s*instructions\s*$/i,"🔔"],[/maint|صيان/i,"🔧"],[/safe|سلام|أمان|امان/i,"🦺"],[/instruct|تعليم/i,"📋"],[/report|تقرير/i,"📊"],[/train|تدريب|دورة/i,"🎓"],[/urgent|عاجل|طارئ|emerg/i,"🚨"],[/quality|جود/i,"✅"],[/hr|موظف|عامل|staff/i,"👥"],[/time|schedule|جدول|مواعيد/i,"🗓️"],[/tool|عدة|معد|equip/i,"🛠️"],[/video|فيديو/i,"🎬"],[/file|ملف|doc|مستند/i,"📄"],[/money|مال|حساب|finance|فلوس/i,"💰"],[/news|اخبار|أخبار|إعلان|اعلان/i,"📣"],[/clean|نظاف/i,"🧹"],[/secur|أمن|امن|حماي/i,"🛡️"]];
   const TAB_POOL=["📁","📌","📝","🗂️","📎","⭐","🔔","💡","🧭","📦"];
   function groupIcon(g){const n=String(g.name||"");for(const [re,ic] of TAB_ICONS)if(re.test(n))return ic;let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return TAB_POOL[h%TAB_POOL.length]}
   function renderGroupTabs(){
