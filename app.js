@@ -57,9 +57,11 @@
     const top=groupSort(allGroups().filter(g=>!g.parentId));
     bar.innerHTML=top.map(g=>`<button type="button" class="group-tab ${viewMode==="active"&&g.id===activeTop?"active":""}" data-tab-gid="${escapeHtml(g.id)}"><span class="group-tab-icon">${groupIcon(g)}</span><span class="group-tab-name">${escapeHtml(g.name)}</span></button>`).join("");
     bar.querySelectorAll("[data-tab-gid]").forEach(b=>b.addEventListener("click",()=>setGroup(b.dataset.tabGid)));
+    try{document.documentElement.style.setProperty("--tabbar-h",bar.offsetHeight+"px")}catch{}
     const act=bar.querySelector(".group-tab.active");
     if(act){const l=act.offsetLeft-(bar.clientWidth-act.offsetWidth)/2;try{bar.scrollTo({left:l,behavior:"auto"})}catch{bar.scrollLeft=l}}
   }
+  window.addEventListener("resize",()=>{const b=$("groupTabBar");if(b)document.documentElement.style.setProperty("--tabbar-h",b.offsetHeight+"px")});
   function setGroup(id){
     selectedFromSubgroup = false;
     currentGroup = id; try { localStorage.setItem(groupKey, id); } catch {}

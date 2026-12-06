@@ -314,3 +314,8 @@ body.dark-mode #groupTabBar .group-tab.active{color:#bde5d7!important}
 body.dark-mode #groupTabBar .group-tab.active .group-tab-icon{background:#2d4d43}
 html body main.app-shell{flex:1 1 auto!important;min-height:0!important;height:auto!important}
 #bulkMoveBar{margin:0 14px 10px!important}
+
+/* Tab bar always pinned to the bottom of the screen */
+body .group-tabbar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:2500!important;transform:none!important}
+html body main.app-shell{box-sizing:border-box!important;padding-bottom:var(--tabbar-h,72px)!important}
+body .chat-panel{inset:0 0 var(--tabbar-h,72px) 0!important}
