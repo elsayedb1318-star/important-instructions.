@@ -47,7 +47,7 @@
       welcomeBox.querySelectorAll("[data-welcome-gid]").forEach(b => b.addEventListener("click", () => setGroup(b.dataset.welcomeGid)));
     }
   }
-  const TAB_ICONS=[[/^\s*technical\s*points?\s*$/i,"💡"],[/abnormal\s*malfunction/i,"❌"],[/^\s*instructions\s*$/i,"🔔"],[/maint|صيان/i,"🔧"],[/safe|سلام|أمان|امان/i,"🦺"],[/instruct|تعليم/i,"📋"],[/report|تقرير/i,"📊"],[/train|تدريب|دورة/i,"🎓"],[/urgent|عاجل|طارئ|emerg/i,"🚨"],[/quality|جود/i,"✅"],[/hr|موظف|عامل|staff/i,"👥"],[/time|schedule|جدول|مواعيد/i,"🗓️"],[/tool|عدة|معد|equip/i,"🛠️"],[/video|فيديو/i,"🎬"],[/file|ملف|doc|مستند/i,"📄"],[/money|مال|حساب|finance|فلوس/i,"💰"],[/news|اخبار|أخبار|إعلان|اعلان/i,"📣"],[/clean|نظاف/i,"🧹"],[/secur|أمن|امن|حماي/i,"🛡️"]];
+  const TAB_ICONS=[[/^\s*technical\s*points?\s*$/i,"💡"],[/abnormal\s*malfunction/i,"📌"],[/^\s*instructions\s*$/i,"🔔"],[/maint|صيان/i,"🔧"],[/safe|سلام|أمان|امان/i,"🦺"],[/instruct|تعليم/i,"📋"],[/report|تقرير/i,"📊"],[/train|تدريب|دورة/i,"🎓"],[/urgent|عاجل|طارئ|emerg/i,"🚨"],[/quality|جود/i,"✅"],[/hr|موظف|عامل|staff/i,"👥"],[/time|schedule|جدول|مواعيد/i,"🗓️"],[/tool|عدة|معد|equip/i,"🛠️"],[/video|فيديو/i,"🎬"],[/file|ملف|doc|مستند/i,"📄"],[/money|مال|حساب|finance|فلوس/i,"💰"],[/news|اخبار|أخبار|إعلان|اعلان/i,"📣"],[/clean|نظاف/i,"🧹"],[/secur|أمن|امن|حماي/i,"🛡️"]];
   const TAB_POOL=["📁","📌","📝","🗂️","📎","⭐","🔔","💡","🧭","📦"];
   function groupIcon(g){const n=String(g.name||"");for(const [re,ic] of TAB_ICONS)if(re.test(n))return ic;let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return TAB_POOL[h%TAB_POOL.length]}
   function renderGroupTabs(){
@@ -147,6 +147,12 @@
   function setStatus(s,good=false){$("syncStatus").textContent=s;$("syncStatus").style.color=good?"#c9f5df":"#f9d7c7";}
   const sortKey = m => typeof m.order === "number" ? m.order : -(m.updatedAt || m.createdAt || 0);
   const sortMsgs = arr => arr.sort((a, b) => Number(!!b.pinned)-Number(!!a.pinned) || sortKey(a) - sortKey(b));
+  let sortMode=(()=>{try{return localStorage.getItem("msgSortMode")==="name"?"name":"date"}catch{return"date"}})();
+  function sortView(arr){
+    if(reorderMode)return arr;
+    const key=sortMode==="name"?(x,y)=>String(x.title||"").localeCompare(String(y.title||""),"ar",{numeric:true,sensitivity:"base"}):(x,y)=>(y.updatedAt||y.createdAt||0)-(x.updatedAt||x.createdAt||0);
+    return arr.slice().sort((x,y)=>Number(!!y.pinned)-Number(!!x.pinned)||key(x,y));
+  }
   function newOrder(){ const o = messages.filter(m => typeof m.order === "number").map(m => m.order); return o.length ? Math.min(...o) - 1 : -Date.now(); }
   function loadLocal(){try{return sortMsgs(JSON.parse(localStorage.getItem(localKey)||"[]"))}catch{return []}}
   function saveLocal(){localStorage.setItem(localKey,JSON.stringify(messages))}
@@ -320,11 +326,11 @@
     renderSubfolderAccordion();
     const q=$("searchInput").value.trim().toLocaleLowerCase();
     const source=activeMessages();
-    const filtered=source.filter(m=>(q || viewMode!=="active" || inGroup(m))&&(!q||`${m.title||""}\n${previewOf(m)}\n${groupName(m.groupId||DEFAULT_GROUP)}`.toLocaleLowerCase().includes(q)||(window._fullSearchIds&&window._fullSearchIds.has(m.id))));
+    const filtered=sortView(source.filter(m=>(q || viewMode!=="active" || inGroup(m))&&(!q||`${m.title||""}\n${previewOf(m)}\n${groupName(m.groupId||DEFAULT_GROUP)}`.toLocaleLowerCase().includes(q)||(window._fullSearchIds&&window._fullSearchIds.has(m.id)))));
     if(!filtered.length){listEl.innerHTML=`<div class="empty-list">${q?"لا توجد نتائج مطابقة.":"لا توجد عناصر في هذا القسم."}</div>`}
     else listEl.innerHTML=filtered.map(m=>`<div class="conversation ${m.id===selectedId?"active":""} ${selectedMoveIds.has(m.id)?"selected-for-move":""} ${moveSelectMode?"selectable":""}" data-id="${escapeHtml(m.id)}" draggable="${reorderMode&&!q&&viewMode==="active"?"true":"false"}">${moveSelectMode?`<input class="move-select-check" type="checkbox" data-select-move="${escapeHtml(m.id)}" ${selectedMoveIds.has(m.id)?"checked":""} aria-label="تحديد ${escapeHtml(m.title)}">`:""}<div class="conversation-info"><h3>${m.pinned?"📌 ":""}${escapeHtml(m.title)}</h3><p>${q?escapeHtml(groupName(m.groupId||DEFAULT_GROUP))+" · ":""}${escapeHtml(previewOf(m) || (hasImgs(m) ? "📷 صورة مرفقة" : "بدون نص"))}</p></div><time>${escapeHtml(dateText(m.updatedAt||m.createdAt))}</time>${reorderMode&&!q?`<div class="move-btns"><button type="button" data-move="-1" aria-label="تحريك لأعلى">▲</button><button type="button" data-move="1" aria-label="تحريك لأسفل">▼</button></div>`:""}</div>`).join("");
     const selectBtn=$("toggleSelectMessagesBtn"),moveBtn=$("moveSelectedMessagesBtn");
-    if(selectBtn){selectBtn.textContent=moveSelectMode?"إلغاء التحديد":"☑ تحديد رسائل";selectBtn.style.display=(viewMode==="active"||viewMode==="archive")?"":"none";}
+    if(selectBtn){selectBtn.textContent=moveSelectMode?"إلغاء التحديد":"☑ تحديد رسائل";selectBtn.style.display=moveSelectMode&&(viewMode==="active"||viewMode==="archive")?"":"none";const bb=$("bulkMoveBar");if(bb)bb.style.display=moveSelectMode?"flex":"none";}
     if(moveBtn){moveBtn.style.display=moveSelectMode?"":"none";moveBtn.textContent=`نقل المحدد (${selectedMoveIds.size})`;moveBtn.disabled=!selectedMoveIds.size;}
     if(q && !window._fullSearchRunning){
       window._fullSearchRunning=true;
@@ -785,6 +791,32 @@
     const m=messages.find(x=>x.id===selectedId);if(!m)return;
     await moveMessagesToNamedGroup([m.id]);
   });
+  (function(){
+    const sb=$("sortBtn");
+    const upd=()=>{sb.textContent=sortMode==="name"?"🔤":"📅";sb.title=sortMode==="name"?"الترتيب: الاسم":"الترتيب: التاريخ"};
+    upd();
+    sb.addEventListener("click",()=>{sortMode=sortMode==="name"?"date":"name";try{localStorage.setItem("msgSortMode",sortMode)}catch{}upd();toast(sortMode==="name"?"ترتيب حسب الاسم":"ترتيب حسب التاريخ");render()});
+  })();
+  (function(){
+    const list=$("conversationList");let timer=null,sx=0,sy=0,suppress=0;
+    const cancel=()=>{if(timer){clearTimeout(timer);timer=null}};
+    const start=(el,x,y)=>{
+      cancel();if(moveSelectMode||reorderMode||viewMode==="trash")return;
+      sx=x;sy=y;
+      timer=setTimeout(async()=>{
+        timer=null;suppress=Date.now()+900;
+        const id=el.dataset.id;if(!id)return;
+        if(!(await requestMovePassword()))return;
+        moveSelectMode=true;selectedMoveIds.clear();selectedMoveIds.add(id);render();
+      },550);
+    };
+    list.addEventListener("touchstart",e=>{const el=e.target.closest(".conversation");if(el){const t=e.touches[0];start(el,t.clientX,t.clientY)}},{passive:true});
+    list.addEventListener("touchmove",e=>{const t=e.touches[0];if(timer&&(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10))cancel()},{passive:true});
+    ["touchend","touchcancel","mouseup","mouseleave","scroll"].forEach(n=>list.addEventListener(n,cancel,{passive:true}));
+    list.addEventListener("mousedown",e=>{if(e.button!==0)return;const el=e.target.closest(".conversation");if(el)start(el,e.clientX,e.clientY)});
+    list.addEventListener("contextmenu",e=>{if(e.target.closest(".conversation"))e.preventDefault()});
+    list.addEventListener("click",e=>{if(Date.now()<suppress){e.stopPropagation();e.preventDefault()}},true);
+  })();
   $("toggleSelectMessagesBtn").addEventListener("click",async()=>{
     if(!moveSelectMode && !(await requestMovePassword()))return;
     moveSelectMode=!moveSelectMode;
