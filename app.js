@@ -275,6 +275,46 @@
       });
     }catch(e){console.error(e);messages=loadLocal();groups=loadLocalGroups();setStatus("إعداد قاعدة البيانات غير صحيح");render()}
   }
+  const thumbCache=new Map();
+  const thumbKey=m=>m.id+"|"+m.updatedAt;
+  function buildThumb(c){
+    if(!c)return "<p>بدون نص</p>";
+    if(c.type==="image")return `<div class="conv-thumb"><img loading="lazy" alt="" src="${escapeHtml(c.src)}">${c.count>1?`<span class="more">+${c.count-1}</span>`:""}</div>`;
+    if(c.type==="video")return `<div class="conv-thumb video"><img loading="lazy" alt="" src="${escapeHtml(c.src)}" onerror="this.style.display='none'"><span class="play">▶</span></div>`;
+    return "<p>🎬 فيديو</p>";
+  }
+  function convPreviewHtml(m,q){
+    const pre=q?escapeHtml(groupName(m.groupId||DEFAULT_GROUP))+" · ":"";
+    const t=previewOf(m);
+    if(t)return `<p>${pre}${escapeHtml(t)}</p>`;
+    const c=thumbCache.get(thumbKey(m));
+    return (pre?`<p>${pre}</p>`:"")+(c!==undefined?buildThumb(c):`<div class="conv-thumb loading" data-thumb-id="${escapeHtml(m.id)}"></div>`);
+  }
+  function resolveThumbs(root){
+    if(!root)return;
+    root.querySelectorAll("[data-thumb-id]").forEach(async el=>{
+      const m=messages.find(x=>x.id===el.dataset.thumbId);if(!m)return;
+      const k=thumbKey(m);let res;
+      try{
+        const body=await getBody(m);
+        if(!body){res=hasImgs(m)?{type:"none-img"}:undefined}
+        else{
+          const imgs=readImages(body);
+          if(imgs.length)res={type:"image",src:imgs[0],count:imgs.length};
+          else{
+            const url=extractVideo(body.content).url;
+            if(url){const id=driveFileId(url);res=id?{type:"video",src:"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w640"}:{type:"video-nothumb"}}
+            else res=null;
+          }
+        }
+      }catch{res=undefined}
+      if(res===undefined)return;
+      if(res&&res.type==="none-img"){const h=document.createElement("div");h.innerHTML="<p>📷 صورة مرفقة</p>";if(el.isConnected)el.replaceWith(h.firstElementChild);return}
+      thumbCache.set(k,res);
+      const h=document.createElement("div");h.innerHTML=buildThumb(res);
+      if(el.isConnected&&h.firstElementChild)el.replaceWith(h.firstElementChild);
+    });
+  }
   function renderSubfolderAccordion(){
     const box = $("subfolderAccordion");
     if(!box) return;
@@ -286,22 +326,21 @@
     }
     box.classList.remove("hidden");
     box.innerHTML = children.map(g => {
-      const folderMessages = sortMsgs(messages.filter(m =>
+      const folderMessages = sortView(messages.filter(m =>
         (m.groupId || DEFAULT_GROUP) === g.id && !m.archived
       ));
       const expanded = expandedSubgroupIds.has(g.id);
-      return `<section class="subfolder-accordion-item">
-        <button type="button" class="subfolder-accordion-toggle" data-subfolder-toggle="${escapeHtml(g.id)}" aria-expanded="${expanded}">
-          <span class="subfolder-folder-icon">📁</span>
-          <span class="subfolder-folder-name">${escapeHtml(g.name)}</span>
-          <span class="subfolder-message-count">${folderMessages.length}</span>
-          <span class="subfolder-chevron">${expanded ? "⌃" : "⌄"}</span>
-        </button>
-        ${expanded ? `<div class="subfolder-message-list">${folderMessages.length
-          ? folderMessages.map(m => `<button type="button" class="subfolder-message-link ${selectedId===m.id?"active":""}" data-subfolder-message="${escapeHtml(m.id)}">${escapeHtml(m.title || "بدون عنوان")}</button>`).join("")
+      return `<section class="subfolder-group">
+        <div class="conversation subfolder-card ${expanded?"open":""}" role="button" tabindex="0" data-subfolder-toggle="${escapeHtml(g.id)}" aria-expanded="${expanded}">
+          <div class="conversation-info"><h3>📁 ${escapeHtml(g.name)}</h3><p>${folderMessages.length} رسالة</p></div>
+          <time class="subfolder-chev">${expanded ? "⌃" : "⌄"}</time>
+        </div>
+        ${expanded ? `<div class="subfolder-children">${folderMessages.length
+          ? folderMessages.map(m => `<div class="conversation sub-conv ${selectedId===m.id?"active":""}" data-subfolder-message="${escapeHtml(m.id)}"><div class="conversation-info"><h3>${m.pinned?"📌 ":""}${escapeHtml(m.title || "بدون عنوان")}</h3>${convPreviewHtml(m,"")}</div><time>${escapeHtml(dateText(m.updatedAt||m.createdAt))}</time></div>`).join("")
           : `<div class="subfolder-empty">لا توجد رسائل داخل هذا المجلد</div>`}</div>` : ""}
       </section>`;
     }).join("");
+    resolveThumbs(box);
     box.querySelectorAll("[data-subfolder-toggle]").forEach(button => {
       button.addEventListener("click", () => {
         const id = button.dataset.subfolderToggle;
@@ -328,7 +367,7 @@
     const source=activeMessages();
     const filtered=sortView(source.filter(m=>(q || viewMode!=="active" || inGroup(m))&&(!q||`${m.title||""}\n${previewOf(m)}\n${groupName(m.groupId||DEFAULT_GROUP)}`.toLocaleLowerCase().includes(q)||(window._fullSearchIds&&window._fullSearchIds.has(m.id)))));
     if(!filtered.length){listEl.innerHTML=`<div class="empty-list">${q?"لا توجد نتائج مطابقة.":"لا توجد عناصر في هذا القسم."}</div>`}
-    else listEl.innerHTML=filtered.map(m=>`<div class="conversation ${m.id===selectedId?"active":""} ${selectedMoveIds.has(m.id)?"selected-for-move":""} ${moveSelectMode?"selectable":""}" data-id="${escapeHtml(m.id)}" draggable="${reorderMode&&!q&&viewMode==="active"?"true":"false"}">${moveSelectMode?`<input class="move-select-check" type="checkbox" data-select-move="${escapeHtml(m.id)}" ${selectedMoveIds.has(m.id)?"checked":""} aria-label="تحديد ${escapeHtml(m.title)}">`:""}<div class="conversation-info"><h3>${m.pinned?"📌 ":""}${escapeHtml(m.title)}</h3><p>${q?escapeHtml(groupName(m.groupId||DEFAULT_GROUP))+" · ":""}${escapeHtml(previewOf(m) || (hasImgs(m) ? "📷 صورة مرفقة" : "بدون نص"))}</p></div><time>${escapeHtml(dateText(m.updatedAt||m.createdAt))}</time>${reorderMode&&!q?`<div class="move-btns"><button type="button" data-move="-1" aria-label="تحريك لأعلى">▲</button><button type="button" data-move="1" aria-label="تحريك لأسفل">▼</button></div>`:""}</div>`).join("");
+    else listEl.innerHTML=filtered.map(m=>`<div class="conversation ${m.id===selectedId?"active":""} ${selectedMoveIds.has(m.id)?"selected-for-move":""} ${moveSelectMode?"selectable":""}" data-id="${escapeHtml(m.id)}" draggable="${reorderMode&&!q&&viewMode==="active"?"true":"false"}">${moveSelectMode?`<input class="move-select-check" type="checkbox" data-select-move="${escapeHtml(m.id)}" ${selectedMoveIds.has(m.id)?"checked":""} aria-label="تحديد ${escapeHtml(m.title)}">`:""}<div class="conversation-info"><h3>${m.pinned?"📌 ":""}${escapeHtml(m.title)}</h3>${convPreviewHtml(m,q)}</div><time>${escapeHtml(dateText(m.updatedAt||m.createdAt))}</time>${reorderMode&&!q?`<div class="move-btns"><button type="button" data-move="-1" aria-label="تحريك لأعلى">▲</button><button type="button" data-move="1" aria-label="تحريك لأسفل">▼</button></div>`:""}</div>`).join("");
     const selectBtn=$("toggleSelectMessagesBtn"),moveBtn=$("moveSelectedMessagesBtn");
     if(selectBtn){selectBtn.textContent=moveSelectMode?"إلغاء التحديد":"☑ تحديد رسائل";selectBtn.style.display=moveSelectMode&&(viewMode==="active"||viewMode==="archive")?"":"none";const bb=$("bulkMoveBar");if(bb)bb.style.display=moveSelectMode?"flex":"none";}
     if(moveBtn){moveBtn.style.display=moveSelectMode?"":"none";moveBtn.textContent=`نقل المحدد (${selectedMoveIds.size})`;moveBtn.disabled=!selectedMoveIds.size;}
@@ -357,6 +396,7 @@
     listEl.querySelectorAll("[data-select-move]").forEach(ch=>ch.addEventListener("click",e=>e.stopPropagation()));
     listEl.querySelectorAll("[data-select-move]").forEach(ch=>ch.addEventListener("change",e=>{e.stopPropagation();const id=ch.dataset.selectMove;if(ch.checked)selectedMoveIds.add(id);else selectedMoveIds.delete(id);const b=$("moveSelectedMessagesBtn");if(b){b.textContent=`نقل المحدد (${selectedMoveIds.size})`;b.disabled=!selectedMoveIds.size;}ch.closest(".conversation")?.classList.toggle("selected-for-move",ch.checked)}));
     listEl.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();moveMessage(b.closest(".conversation").dataset.id,Number(b.dataset.move))}));
+    resolveThumbs(listEl);
     if(selectedId && !messages.some(m=>m.id===selectedId)){selectedId=null;showWelcome()}
     else if(selectedId) { const activeMessage=messages.find(m=>m.id===selectedId); if(!selectedFromSubgroup && activeMessage&&activeMessage.groupId&&activeMessage.groupId!==currentGroup){currentGroup=activeMessage.groupId;try{localStorage.setItem(groupKey,currentGroup)}catch{} renderGroupMenu();renderSubfolderAccordion();} showMessage(); }
   }
