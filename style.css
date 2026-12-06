@@ -341,3 +341,8 @@ body .subfolder-children{margin:0 16px 4px 0;padding-right:10px;border-right:3px
 body.dark-mode .subfolder-children{border-right-color:#2d4d43}
 body .sub-conv{cursor:pointer}
 body .sub-conv.active{background:rgba(7,134,117,.10)}
+
+/* whole sidebar scrolls as one unit (sub-folders + messages) */
+body .sidebar{display:block!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+body #conversationList{overflow:visible!important;height:auto!important;max-height:none!important;flex:none!important}
+body .subfolder-accordion,body .subfolder-children,body .subfolder-group{overflow:visible!important;max-height:none!important}
