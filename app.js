@@ -22,25 +22,9 @@
   const activeMessages = () => viewMode === "trash" ? trashItems : messages.filter(m => viewMode === "archive" ? !!m.archived : !m.archived);
   const inGroup = m => (m.groupId || DEFAULT_GROUP) === currentGroup;
   function loadLocalGroups(){try{return JSON.parse(localStorage.getItem(localGroupsKey)||"[]")}catch{return []}}
-  function groupIcon(name){
-    const n=String(name||"").toLowerCase();
-    if(/maint|صيان|maintenance/.test(n))return "🛠️";
-    if(/quality|جود|فحص|test/.test(n))return "🧪";
-    if(/elect|كهرب|hv|jig/.test(n))return "⚡";
-    if(/urgent|مهم|important/.test(n))return "⭐";
-    if(/archive|أرشيف/.test(n))return "🗂️";
-    if(/instruction|تعليم|تعليمات/.test(n))return "📋";
-    return "📁";
-  }
-  function renderGroupDock(){
-    const dock=$("groupDock");if(!dock)return;
-    const topGroups=groupSort(allGroups().filter(g=>!g.parentId));
-    dock.innerHTML=topGroups.map(g=>`<button type="button" class="group-dock-item ${g.id===currentGroup?"active":""}" data-dock-gid="${escapeHtml(g.id)}" aria-label="${escapeHtml(g.name)}"><span class="dock-icon">${groupIcon(g.name)}</span><span class="dock-label">${escapeHtml(g.name)}</span></button>`).join("");
-    dock.querySelectorAll("[data-dock-gid]").forEach(b=>b.addEventListener("click",()=>setGroup(b.dataset.dockGid)));
-  }
   function renderGroupMenu(){
-    renderGroupDock();
-    $("groupCurrent").textContent = groupName(currentGroup);
+    $("groupCurrent").textContent = viewMode==="archive" ? "الأرشيف" : viewMode==="trash" ? "سلة المحذوفات" : groupName(currentGroup);
+    renderGroupTabs();
     const box = $("groupList");
     const topGroups = groupSort(allGroups().filter(g => !g.parentId));
     box.innerHTML = topGroups.map(g => {
@@ -63,14 +47,29 @@
       welcomeBox.querySelectorAll("[data-welcome-gid]").forEach(b => b.addEventListener("click", () => setGroup(b.dataset.welcomeGid)));
     }
   }
+  const TAB_ICONS=[[/maint|صيان/i,"🔧"],[/safe|سلام|أمان|امان/i,"🦺"],[/instruct|تعليم/i,"📋"],[/report|تقرير/i,"📊"],[/train|تدريب|دورة/i,"🎓"],[/urgent|عاجل|طارئ|emerg/i,"🚨"],[/quality|جود/i,"✅"],[/hr|موظف|عامل|staff/i,"👥"],[/time|schedule|جدول|مواعيد/i,"🗓️"],[/tool|عدة|معد|equip/i,"🛠️"],[/video|فيديو/i,"🎬"],[/file|ملف|doc|مستند/i,"📄"],[/money|مال|حساب|finance|فلوس/i,"💰"],[/news|اخبار|أخبار|إعلان|اعلان/i,"📣"],[/clean|نظاف/i,"🧹"],[/secur|أمن|امن|حماي/i,"🛡️"]];
+  const TAB_POOL=["📁","📌","📝","🗂️","📎","⭐","🔔","💡","🧭","📦"];
+  function groupIcon(g){const n=String(g.name||"");for(const [re,ic] of TAB_ICONS)if(re.test(n))return ic;let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return TAB_POOL[h%TAB_POOL.length]}
+  function renderGroupTabs(){
+    const bar=$("groupTabBar");if(!bar)return;
+    const cur=allGroups().find(g=>g.id===currentGroup);
+    const activeTop=cur&&cur.parentId?cur.parentId:currentGroup;
+    const top=groupSort(allGroups().filter(g=>!g.parentId));
+    bar.innerHTML=top.map(g=>`<button type="button" class="group-tab ${viewMode==="active"&&g.id===activeTop?"active":""}" data-tab-gid="${escapeHtml(g.id)}"><span class="group-tab-icon">${groupIcon(g)}</span><span class="group-tab-name">${escapeHtml(g.name)}</span></button>`).join("");
+    bar.querySelectorAll("[data-tab-gid]").forEach(b=>b.addEventListener("click",()=>setGroup(b.dataset.tabGid)));
+    const act=bar.querySelector(".group-tab.active");
+    if(act){const l=act.offsetLeft-(bar.clientWidth-act.offsetWidth)/2;try{bar.scrollTo({left:l,behavior:"auto"})}catch{bar.scrollLeft=l}}
+  }
   function setGroup(id){
     selectedFromSubgroup = false;
     currentGroup = id; try { localStorage.setItem(groupKey, id); } catch {}
     $("groupMenu").classList.add("hidden"); $("groupBtn").setAttribute("aria-expanded","false");
+    viewMode = "active"; moveSelectMode = false; selectedMoveIds.clear();
+    const sb=$("searchInput"); if(sb && sb.value){sb.value="";window._fullSearchIds=null;window._fullSearchRunning=false;}
     selectedId = null;
-    document.body.classList.remove("message-open");
     showWelcome();
     render();
+    try{$("conversationList").scrollTop=0}catch{}
   }
   async function addGroup(){
     if(blocked()){toast(OFFLINE_MSG);return}
@@ -375,9 +374,7 @@
     }catch(e){console.error(e);toast("تعذر حفظ الترتيب"+(e&&e.code?" ("+e.code+")":"")+". تحقق من صلاحيات قاعدة البيانات")}
   }
   $("groupBtn").addEventListener("click",e=>{e.stopPropagation();const menu=$("groupMenu");menu.classList.toggle("hidden");$("groupBtn").setAttribute("aria-expanded",String(!menu.classList.contains("hidden")))});
-  function backToMessageList(fromHistory=false){if(!document.body.classList.contains("message-open"))return;selectedId=null;selectedFromSubgroup=false;document.body.classList.remove("message-open");showWelcome();render();if(!fromHistory&&window.matchMedia("(max-width: 700px)").matches&&history.state?.messageView)history.back();}
-  const backBtn=$("backToMessagesBtn");if(backBtn)backBtn.addEventListener("click",()=>backToMessageList(false));
-  $("homeBtn").addEventListener("click",()=>{selectedId=null;selectedFromSubgroup=false;document.body.classList.remove("message-open");showWelcome();render();});
+  $("homeBtn").addEventListener("click",()=>{selectedId=null;selectedFromSubgroup=false;showWelcome();render();});
   const brandRefresh=$("brandRefresh");if(brandRefresh){const refreshPage=()=>window.location.reload();brandRefresh.addEventListener("click",refreshPage);brandRefresh.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();refreshPage()}})}
   $("groupAddBtn").addEventListener("click",addGroup);
   $("settingsBtn").addEventListener("click",async e=>{e.stopPropagation();const m=$("settingsMenu");if(!m.classList.contains("hidden")){m.classList.add("hidden");$("settingsBtn").setAttribute("aria-expanded","false");return}const pw=await askBackupPassword("Setting","أدخل الرقم السري");if(pw===null)return;m.classList.remove("hidden");$("settingsBtn").setAttribute("aria-expanded","true")});
@@ -393,8 +390,23 @@
       viewMode="active";currentGroup=item.groupId||DEFAULT_GROUP;selectedId=id;render();toast("تمت استعادة الرسالة");
     }catch(e){console.error(e);toast("تعذرت الاستعادة؛ حدّث قواعد Firebase")}
   }
-  function selectMessage(id){selectedFromSubgroup=false;const m=messages.find(x=>x.id===id);if(m&&m.groupId&&m.groupId!==currentGroup){currentGroup=m.groupId;try{localStorage.setItem(groupKey,currentGroup)}catch{}}selectedId=id;document.body.classList.add("message-open");if(window.matchMedia("(max-width: 700px)").matches){history.pushState({messageView:true,messageId:id},"");}render()}
-  function showWelcome(){$("welcome").classList.remove("hidden");$("chatView").classList.add("hidden")}
+  function selectMessage(id){selectedFromSubgroup=false;const m=messages.find(x=>x.id===id);if(m&&m.groupId&&m.groupId!==currentGroup){currentGroup=m.groupId;try{localStorage.setItem(groupKey,currentGroup)}catch{}}selectedId=id;render()}
+  let readingOpen=false;
+  function showWelcome(){
+    $("welcome").classList.remove("hidden");$("chatView").classList.add("hidden");
+    document.body.classList.remove("reading");
+    if(readingOpen){readingOpen=false;if(history.state&&history.state.reading){try{history.back()}catch{}}}
+  }
+  function closeReading(){selectedId=null;selectedFromSubgroup=false;showWelcome();render()}
+  window.addEventListener("popstate",e=>{
+    const z=document.getElementById("imageZoomOverlay");if(z&&z.classList.contains("show"))return;
+    if(readingOpen&&!(e.state&&e.state.reading)){readingOpen=false;selectedId=null;selectedFromSubgroup=false;$("welcome").classList.remove("hidden");$("chatView").classList.add("hidden");document.body.classList.remove("reading");render()}
+  });
+  document.addEventListener("click",e=>{
+    if(e.target.closest("#backBtn")){
+      if(readingOpen&&history.state&&history.state.reading){history.back()}else closeReading();
+    }
+  });
   function readImages(m){
     try { const v=m?.imagesJson; const arr=typeof v==="string"?JSON.parse(v||"[]"):[]; return Array.isArray(arr)?arr.filter(x=>typeof x==="string"&&x.startsWith("data:image/")):[]; } catch { return []; }
   }
@@ -479,8 +491,7 @@
   }
   window.addEventListener("popstate",()=>{
     const box=document.getElementById("imageZoomOverlay");
-    if(box?.classList.contains("show")){closeImageZoom(true);return;}
-    if(document.body.classList.contains("message-open"))backToMessageList(true);
+    if(box?.classList.contains("show"))closeImageZoom(true);
   });
   document.addEventListener("click",e=>{
     const im=e.target.closest("[data-zoom-image]");
@@ -499,8 +510,9 @@
   });
   function showMessage(){
     const m=messages.find(x=>x.id===selectedId);if(!m){showWelcome();return}
-    document.body.classList.add("message-open");
     $("welcome").classList.add("hidden");$("chatView").classList.remove("hidden");
+    document.body.classList.add("reading");
+    if(!readingOpen){readingOpen=true;try{history.pushState({reading:true},"")}catch{}}
     $("viewTitle").textContent=m.title;
     $("copyBtn").textContent="نسخ النص";
     const hit=peekBody(m);if(hit){paintBody(hit);return}
