@@ -346,3 +346,16 @@ body .sub-conv.active{background:rgba(7,134,117,.10)}
 body .sidebar{display:block!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body #conversationList{overflow:visible!important;height:auto!important;max-height:none!important;flex:none!important}
 body .subfolder-accordion,body .subfolder-children,body .subfolder-group{overflow:visible!important;max-height:none!important}
+
+/* desktop: center header, search, list and tab bar in one column */
+@media(min-width:900px){
+  body .topbar{padding-left:max(16px,calc((100vw - 920px)/2))!important;padding-right:max(16px,calc((100vw - 920px)/2))!important}
+  body .sidebar>.search-box,body .sidebar>#bulkMoveBar,body .sidebar>.subfolder-accordion,body .sidebar>.sidebar-heading,body .sidebar>#conversationList{margin-left:auto!important;margin-right:auto!important;width:100%!important;max-width:920px!important}
+  body .sidebar>.search-box,body .sidebar>#bulkMoveBar{width:calc(100% - 24px)!important}
+  body .sidebar>.subfolder-accordion{width:calc(100% - 24px)!important}
+  body .group-tabbar{justify-content:flex-start}
+  body .group-tab{flex:0 0 auto;min-width:170px}
+}
+body .group-tabbar{justify-content:flex-start}
+body .group-tab:first-child{margin-inline-start:auto}
+body .group-tab:last-child{margin-inline-end:auto}
