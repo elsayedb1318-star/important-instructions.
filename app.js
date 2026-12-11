@@ -589,7 +589,7 @@
         ["savedBodies/"+id]: {content, imagesJson, filesJson:filesJson||"[]", subMessages:Array.isArray(m.subMessages)?m.subMessages:[]},
         ...(shouldNotify ? {
           notice: {id, title: m.title, content: String(content || "").slice(0, 2000), action: isEdit ? "edit" : "add", ts: noticeTs},
-          ["jigNotifications/"+noticeRef.key]: {id, title: m.title, groupId: m.groupId || DEFAULT_GROUP, action: isEdit ? "edit" : "add", ts: noticeTs}
+          ["jigNotifications/"+noticeRef.key]: {id, title: m.title, groupId: m.groupId || DEFAULT_GROUP, action: isEdit ? "edit" : "add", ts: noticeTs, preview: String(extractVideo(content).text || "").replace(/\[color=#[0-9a-fA-F]{6}\]|\[\/color\]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 300)}
         } : {})
       };
       await db.ref().update(updates);
