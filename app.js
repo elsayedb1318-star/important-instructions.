@@ -7,7 +7,29 @@
   let messages = [], groups = [], trashItems = [], currentGroup = "instructions", reorderMode = false, selectedId = null, editingId = null, editingSubMessageId = null, childMode = false, db = null, installPrompt = null, pendingImages = [], pendingSubMessages = [], viewMode = "active", moveSelectMode = false, selectedFromSubgroup = false;
   const selectedMoveIds = new Set();
   const expandedSubgroupIds = new Set();
-  const localKey = "rasayeli_local_messages_v1", localGroupsKey = "rasayeli_local_groups_v1", groupKey = "rasayeli_current_group_v1", DEFAULT_GROUP = "instructions";
+  // Storage namespace dedicated to Important Instructions. Copy legacy values once,
+  // without deleting the originals, so existing offline data and preferences survive.
+  const STORAGE_PREFIX = "important_instructions_";
+  function migrateLocalKey(oldKey, newKey){
+    try {
+      if(localStorage.getItem(newKey) === null){
+        const oldValue = localStorage.getItem(oldKey);
+        if(oldValue !== null) localStorage.setItem(newKey, oldValue);
+      }
+    } catch(e) { console.warn("local storage migration skipped:", oldKey, e); }
+  }
+  [
+    ["rasayeli_local_messages_v1", STORAGE_PREFIX + "local_messages_v1"],
+    ["rasayeli_local_groups_v1", STORAGE_PREFIX + "local_groups_v1"],
+    ["rasayeli_current_group_v1", STORAGE_PREFIX + "current_group_v1"],
+    ["msgSortMode", STORAGE_PREFIX + "msg_sort_mode"],
+    ["ii_preferences_v1", STORAGE_PREFIX + "preferences_v1"],
+    ["lastSender", STORAGE_PREFIX + "last_sender"]
+  ].forEach(([oldKey,newKey]) => migrateLocalKey(oldKey,newKey));
+  const localKey = STORAGE_PREFIX + "local_messages_v1", localGroupsKey = STORAGE_PREFIX + "local_groups_v1", groupKey = STORAGE_PREFIX + "current_group_v1", DEFAULT_GROUP = "instructions";
+  const sortStorageKey = STORAGE_PREFIX + "msg_sort_mode";
+  const prefKey = STORAGE_PREFIX + "preferences_v1";
+  const lastSenderKey = STORAGE_PREFIX + "last_sender";
   try { currentGroup = localStorage.getItem(groupKey) || DEFAULT_GROUP; } catch {}
   const startupParams = new URLSearchParams(location.search);
   const requestedGroupId = startupParams.get("groupId");
@@ -147,7 +169,7 @@
   function setStatus(s,good=false){$("syncStatus").textContent=s;$("syncStatus").style.color=good?"#c9f5df":"#f9d7c7";}
   const sortKey = m => typeof m.order === "number" ? m.order : -(m.updatedAt || m.createdAt || 0);
   const sortMsgs = arr => arr.sort((a, b) => Number(!!b.pinned)-Number(!!a.pinned) || sortKey(a) - sortKey(b));
-  let sortMode=(()=>{try{return localStorage.getItem("msgSortMode")==="name"?"name":"date"}catch{return"date"}})();
+  let sortMode=(()=>{try{return localStorage.getItem(sortStorageKey)==="name"?"name":"date"}catch{return"date"}})();
   function sortView(arr){
     if(reorderMode)return arr;
     const key=sortMode==="name"?(x,y)=>String(x.title||"").localeCompare(String(y.title||""),"ar",{numeric:true,sensitivity:"base"}):(x,y)=>(y.updatedAt||y.createdAt||0)-(x.updatedAt||x.createdAt||0);
@@ -159,12 +181,45 @@
   let online = false, cacheOnly = false, serverMsgs = false, serverGroups = false;
   const blocked = () => (db && !online) || cacheOnly;
   const OFFLINE_MSG = "لا يوجد اتصال بالإنترنت — التعديل غير متاح";
-  function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open("rasayeli_cache",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-  async function idbGet(k){const d=await idbOpen();return new Promise((res,rej)=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
-  async function idbSet(k,v){const d=await idbOpen();return new Promise((res,rej)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
-  const lsGet=k=>{try{const r=localStorage.getItem("rasayeli_cache_"+k);return r?JSON.parse(r):undefined}catch{return undefined}};
+  const IDB_NAME = STORAGE_PREFIX + "cache";
+  function idbOpenNamed(name){return new Promise((res,rej)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("kv"))r.result.createObjectStore("kv")};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+  const idbOpen=()=>idbOpenNamed(IDB_NAME);
+  let legacyIdbMigration;
+  function migrateLegacyIdb(){
+    if(legacyIdbMigration)return legacyIdbMigration;
+    legacyIdbMigration=(async()=>{
+      let oldDb,newDb;
+      try{
+        oldDb=await idbOpenNamed("rasayeli_cache");
+        const legacy=await new Promise((res,rej)=>{
+          const tx=oldDb.transaction("kv","readonly"),store=tx.objectStore("kv"),keysReq=store.getAllKeys(),valuesReq=store.getAll();
+          tx.oncomplete=()=>res({keys:keysReq.result||[],values:valuesReq.result||[]});
+          tx.onerror=()=>rej(tx.error);
+        });
+        const entries=legacy.keys.map((key,i)=>({key,value:legacy.values[i]})).filter(x=>x.key==="messages"||x.key==="groups"||(typeof x.key==="string"&&x.key.startsWith("body:")));
+        if(entries.length){
+          newDb=await idbOpen();
+          await new Promise((res,rej)=>{
+            const tx=newDb.transaction("kv","readwrite"),store=tx.objectStore("kv");
+            entries.forEach(({key,value})=>{const q=store.get(key);q.onsuccess=()=>{if(q.result===undefined)store.put(value,key)};});
+            tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error("IndexedDB migration aborted"));
+          });
+        }
+      }catch(e){console.warn("legacy IndexedDB migration skipped:",e)}
+      finally{if(oldDb)oldDb.close();if(newDb)newDb.close()}
+    })();
+    return legacyIdbMigration;
+  }
+  async function idbGet(k){await migrateLegacyIdb();const d=await idbOpen();return new Promise((res,rej)=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>{d.close();res(q.result)};q.onerror=()=>{d.close();rej(q.error)}})}
+  async function idbSet(k,v){await migrateLegacyIdb();const d=await idbOpen();return new Promise((res,rej)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=()=>{d.close();res()};t.onerror=()=>{d.close();rej(t.error)};t.onabort=()=>{d.close();rej(t.error||new Error("IndexedDB write aborted"))}})}
+  const lsGet=k=>{try{
+    const newKey=STORAGE_PREFIX+"cache_"+k,oldKey="rasayeli_cache_"+k;
+    let raw=localStorage.getItem(newKey);
+    if(raw===null){raw=localStorage.getItem(oldKey);if(raw!==null)localStorage.setItem(newKey,raw)}
+    return raw?JSON.parse(raw):undefined;
+  }catch{return undefined}};
   const cacheGet=k=>idbGet(k).then(v=>v!==undefined?v:lsGet(k)).catch(()=>lsGet(k));
-  const cacheSet=(k,v)=>idbSet(k,v).catch(e=>{console.warn("idb save failed",e);try{localStorage.setItem("rasayeli_cache_"+k,JSON.stringify(v))}catch{}});
+  const cacheSet=(k,v)=>idbSet(k,v).catch(e=>{console.warn("idb save failed",e);try{localStorage.setItem(STORAGE_PREFIX+"cache_"+k,JSON.stringify(v))}catch{}});
   const makePreview = t => String(t || "").replace(/\[color=#[0-9a-fA-F]{6}\]|\[\/color\]/g, "").replace(/\s+/g, " ").trim().slice(0, 90);
   const previewOf = m => typeof m.preview === "string" ? m.preview : makePreview(m.content);
   const hasImgs = m => typeof m.hasImages === "boolean" ? m.hasImages : readImages(m).length > 0;
@@ -573,7 +628,7 @@
     });
   }
   function setDialogMode(isChild){childMode=isChild;$("messageTitleField").style.display=isChild?"none":"";$("notifyEditField").style.display=isChild?"none":"";$("messageTitle").required=!isChild;}
-  function openNew(){setDialogMode(false);editingId=null;editingSubMessageId=null;pendingImages=[];pendingSubMessages=[];$("dialogHeading").textContent="إضافة رسالة جديدة";$("messageTitle").value="";try{$("messageSender").value=localStorage.getItem("lastSender")||""}catch{$("messageSender").value=""}setEditorContent("");$("messageVideoUrl").value="";$("messageFileUrl").value="";$("notifyOnEdit").checked=false;$("messageImages").value="";$("formError").textContent="";renderImagePreview();dialog.showModal()}
+  function openNew(){setDialogMode(false);editingId=null;editingSubMessageId=null;pendingImages=[];pendingSubMessages=[];$("dialogHeading").textContent="إضافة رسالة جديدة";$("messageTitle").value="";try{$("messageSender").value=localStorage.getItem(lastSenderKey)||""}catch{$("messageSender").value=""}setEditorContent("");$("messageVideoUrl").value="";$("messageFileUrl").value="";$("notifyOnEdit").checked=false;$("messageImages").value="";$("formError").textContent="";renderImagePreview();dialog.showModal()}
   function closeDialog(){dialog.close()}
   async function persistMessage(m){
     if(blocked())throw new Error(OFFLINE_MSG);
@@ -670,7 +725,7 @@
     const content=textContent+(videoUrl?"\n[DRIVE_VIDEO_URL]"+videoUrl+"[/DRIVE_VIDEO_URL]":"");
     const now=Date.now(), old=messages.find(m=>m.id===editingId);
     const id=editingId||(db?db.ref("savedMessages").push().key:"local_"+now+"_"+Math.random().toString(36).slice(2,8));
-    const m={id,title,content,imagesJson:JSON.stringify(pendingImages),filesJson:JSON.stringify(fileUrl?[{url:fileUrl,id:fileId,name:"ملف Google Drive"}]:[]),subMessages:pendingSubMessages,notifyOnEdit:$("notifyOnEdit").checked,sender:$("messageSender").value.trim(),createdAt:old?.createdAt||now,updatedAt:now};try{localStorage.setItem("lastSender",m.sender)}catch{}
+    const m={id,title,content,imagesJson:JSON.stringify(pendingImages),filesJson:JSON.stringify(fileUrl?[{url:fileUrl,id:fileId,name:"ملف Google Drive"}]:[]),subMessages:pendingSubMessages,notifyOnEdit:$("notifyOnEdit").checked,sender:$("messageSender").value.trim(),createdAt:old?.createdAt||now,updatedAt:now};try{localStorage.setItem(lastSenderKey,m.sender)}catch{}
     const ord=old?old.order:newOrder();if(typeof ord==="number")m.order=ord;
     const gid=old?old.groupId:currentGroup;if(gid)m.groupId=gid;
     if(m.imagesJson.length>1400000){$("formError").textContent="حجم الصور كبير. جرّب صورًا أقل أو أصغر حجمًا.";return}
@@ -835,7 +890,7 @@
     const sb=$("sortBtn");
     const upd=()=>{sb.textContent=sortMode==="name"?"🔤":"📅";sb.title=sortMode==="name"?"الترتيب: الاسم":"الترتيب: التاريخ"};
     upd();
-    sb.addEventListener("click",()=>{sortMode=sortMode==="name"?"date":"name";try{localStorage.setItem("msgSortMode",sortMode)}catch{}upd();toast(sortMode==="name"?"ترتيب حسب الاسم":"ترتيب حسب التاريخ");render()});
+    sb.addEventListener("click",()=>{sortMode=sortMode==="name"?"date":"name";try{localStorage.setItem(sortStorageKey,sortMode)}catch{}upd();toast(sortMode==="name"?"ترتيب حسب الاسم":"ترتيب حسب التاريخ");render()});
   })();
   (function(){
     const list=$("conversationList");let timer=null,sx=0,sy=0,suppress=0;
@@ -959,7 +1014,7 @@
     refresh();
   })();
   // إعدادات العرض محفوظة على الجهاز
-  const prefKey="ii_preferences_v1";let prefs={theme:"light",font:"medium"};try{prefs={...prefs,...JSON.parse(localStorage.getItem(prefKey)||"{}")}}catch{}
+  let prefs={theme:"light",font:"medium"};try{prefs={...prefs,...JSON.parse(localStorage.getItem(prefKey)||"{}")}}catch{}
   function applyPrefs(){document.body.classList.toggle("dark-mode",prefs.theme==="dark");document.documentElement.style.setProperty("--app-font-size",prefs.font==="small"?"14px":prefs.font==="large"?"19px":"16px");$("themeBtn").textContent=prefs.theme==="dark"?"☀️":"🌙";}
   function savePrefs(){localStorage.setItem(prefKey,JSON.stringify(prefs));applyPrefs()}
   applyPrefs();
@@ -1051,7 +1106,7 @@
   if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const hadController=!!navigator.serviceWorker.controller;let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloaded){reloaded=true;location.reload()}});
-    navigator.serviceWorker.register("sw.js").catch(console.warn);
+    navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(console.warn);
   }
   initFirebase();
 })();
